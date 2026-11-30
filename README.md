@@ -30,7 +30,9 @@ This guide uses the [Agentic Toolkit Installer (GitHub)](https://github.com/matl
 
 ## Step 1 — Check for a Previous Setup
 
-> **Existing users:** If you previously set up the Simulink Agentic Toolkit manually and added it to your `startup.m` file, remove the `addpath(...)` and `satk_initialize` lines from that file before running the installer. For details, see [Migrating from a Previous Installation](https://github.com/matlab/simulink-agentic-toolkit/blob/main/Migrate-from-Previous-Installation.md).
+If you set up the toolkits before, with `setupAgenticToolkit` or the earlier agent-driven setup, the installer finds that setup in Step 2 and asks to remove it. Close your coding agents before you run the installer.
+
+The installer does not edit `startup.m`. If you added the Simulink Agentic Toolkit to your `startup.m` file, remove the `addpath(...)` and `satk_initialize` lines from that file yourself. For details, see [Migrating from a Previous Installation](https://github.com/matlab/simulink-agentic-toolkit/blob/main/Migrate-from-Previous-Installation.md).
 
 ---
 
@@ -70,32 +72,23 @@ chmod +x agentic-toolkit-installer
 ./agentic-toolkit-installer install --skip-configure
 ```
 
-You can add optional arguments to `install`, such as `--matlab-root=<path>` to select a specific MATLAB installation or `--disable-telemetry` to opt out of telemetry. For the full list, see [`install` (GitHub)](https://github.com/matlab/agentic-toolkit-installer#install) in the Agentic Toolkit Installer README.
+If the installer asks to remove a previous installation, confirm.
 
-#### Run Without Prompts
-
-By default, the installer asks questions as it runs. To run it without prompts, for example from a script, add `--non-interactive`. In the commands below, replace `<matlab-root>` with your MATLAB installation folder:
-
-```
-# Windows
-.\agentic-toolkit-installer.exe install --non-interactive --skip-configure --matlab-root=<matlab-root>
-
-# Linux/macOS
-./agentic-toolkit-installer install --non-interactive --skip-configure --matlab-root=<matlab-root>
-```
-
-> [!IMPORTANT]
-> Keep `--skip-configure` when you use `--non-interactive`. Without it, the installer configures every supported agent it detects on the machine, with its default skill groups.
+You can add optional arguments to `install`, such as `--matlab-root="<path>"` to select a specific MATLAB installation or `--disable-telemetry` to opt out of telemetry. For the full list, see [`install` (GitHub)](https://github.com/matlab/agentic-toolkit-installer#install) in the Agentic Toolkit Installer README.
 
 #### Find the Installed Paths
 
 Run `status` to see the installed toolkit versions, the MATLAB installations that were set up, and the storage folder that holds the MCP server binary and toolkits. You need these paths in Steps 3, 4, and 6.
 
-```
-# Windows
-.\agentic-toolkit-installer.exe status
+Windows (PowerShell):
 
-# Linux/macOS
+```powershell
+.\agentic-toolkit-installer.exe status
+```
+
+Linux or macOS:
+
+```bash
 ./agentic-toolkit-installer status
 ```
 
@@ -126,7 +119,7 @@ These paths contain spaces, so quote them in shell commands. JSON values need no
 > [!NOTE]
 > This step is for agents other than Claude Code, OpenAI Codex, and GitHub Copilot. The installer's `configure` command works only for those three agents, so for any other agent, follow the steps below to configure it manually.
 
-Open your agent's MCP settings and add a MATLAB server entry. In the examples below, replace `<mcp-server-binary>` and `<simulink-tools-json>` with the paths from [Step 2](#find-the-installed-paths). If a configuration file already exists, merge the MATLAB entry into it and preserve other server entries.
+Open your agent's MCP settings and add a MATLAB server entry. In the examples below, replace `<mcp-server-binary>` and `<simulink-tools-json>` with the paths from [Step 2](#find-the-installed-paths). If a configuration file already exists, merge the MATLAB entry into it and preserve other server entries. If it already has a `matlab` entry from a previous setup, for example one that points to `matlab-mcp-core-server` or `.matlab/agentic-toolkits`, replace that entry instead of adding a second one.
 
 The required argument is `--extension-file=<simulink-tools-json>`, which adds the Simulink tools. MATLAB-only users can omit it.
 
@@ -339,17 +332,42 @@ MathWorks provides toolkit updates regularly, typically biweekly, so update your
 
 Skills you linked in Steps 4 and 6 point to the installed toolkits, so the linked skills update automatically. If the update adds, renames, or removes skills in your groups, or if you copied the skills instead of linking them, run the registration prompts from Steps 4 and 6 again.
 
+### Update Without Prompts
+
+After your first install, you can run updates without prompts, for example from a script, by adding `--non-interactive`. Replace `<matlab-root>` with your MATLAB installation folder, which `matlabroot` returns in MATLAB.
+
+Windows (PowerShell):
+
+```powershell
+.\agentic-toolkit-installer.exe install --non-interactive --skip-configure --matlab-root="<matlab-root>"
+```
+
+Linux or macOS:
+
+```bash
+./agentic-toolkit-installer install --non-interactive --skip-configure --matlab-root="<matlab-root>"
+```
+
+> [!IMPORTANT]
+> Keep `--skip-configure` when you use `--non-interactive`. Without it, the installer configures every supported agent it detects on the machine, with its default skill groups.
+
+`--non-interactive` stops if a previous installation, from `setupAgenticToolkit` or the earlier agent-driven setup, is still on the computer, because the installer removes it only when you confirm. Do the first install interactively, as in [Step 2](#step-2--run-the-installer).
+
 ---
 
 ## Uninstall
 
 1. Run the installer's [`uninstall` (GitHub)](https://github.com/matlab/agentic-toolkit-installer#uninstall) command to remove the toolkits, MATLAB toolboxes, and installer data:
 
-   ```
-   # Windows
-   .\agentic-toolkit-installer.exe uninstall
+   Windows (PowerShell):
 
-   # Linux/macOS
+   ```powershell
+   .\agentic-toolkit-installer.exe uninstall
+   ```
+
+   Linux or macOS:
+
+   ```bash
    ./agentic-toolkit-installer uninstall
    ```
 
@@ -368,6 +386,7 @@ Skills you linked in Steps 4 and 6 point to the installed toolkits, so the linke
 | The agent does not see the MATLAB tools | The agent was not restarted, or the MCP server is turned off | Restart your agent. In Cursor, check that the `matlab` MCP server is enabled in Cursor Settings. For other agents, check the agent's list of MCP servers |
 | The agent opens a new MATLAB session instead of using yours | Your session was not shared before the agent connected | Run `shareMATLABSession()` in your MATLAB session, then restart the agent |
 | Only the 5 base tools appear; Simulink tools are missing | The `--extension-file` path is wrong, or the agent was not restarted | Check the `tools.json` path against [Find the Installed Paths](#find-the-installed-paths), then restart the agent |
+| `install --non-interactive` stops because a previous installation was detected | The installer removes a previous installation only when you confirm | Run `install --skip-configure` once without `--non-interactive`, and confirm the removal. See [Update Without Prompts](#update-without-prompts) |
 | The agent stopped working after an update | The installed paths changed | Run `status` and update the paths in your agent configuration |
 | Skills are registered but do not trigger reliably | Too many or overlapping skill groups are registered | Reduce the registered groups, or invoke the skill by name |
 
