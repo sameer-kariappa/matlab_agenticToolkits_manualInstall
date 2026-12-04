@@ -4,7 +4,7 @@
 
 The MATLAB® and Simulink® Agentic Toolkits connect AI coding agents to your local MATLAB installation for agentic workflows.
 
-This guide uses the [Agentic Toolkit Installer (GitHub)](https://github.com/matlab/agentic-toolkit-installer) from MathWorks to install the MATLAB MCP Server, toolkits, and MATLAB toolboxes, and then shows you how to set up an AI coding agent that the installer does not configure, such as Cursor or Devin.
+This guide uses MathWorks' [Agentic Toolkit Installer (GitHub)](https://github.com/matlab/agentic-toolkit-installer) to install the toolkits, and explains how to configure your AI coding agent, such as Cursor or Devin, to use them.
 
 > [!IMPORTANT]
 > If you use GitHub Copilot, OpenAI Codex, or Claude Code, the installer supports your agent directly. Follow the instructions in the [Agentic Toolkit Installer (GitHub)](https://github.com/matlab/agentic-toolkit-installer) README instead.
@@ -22,26 +22,64 @@ This guide is for coding agents that MathWorks does not yet officially support. 
 **Requirements:**
 
 - **MATLAB:** R2023a or later for MATLAB and Simulink, or R2021a or later for MATLAB only
-- **AI coding agents:** one or more agents that support MCP and skills
+- **AI coding agents:** one or more agents that support:
+  - MCP servers that the agent starts as a command (stdio transport)
+  - Skills in the [Agent Skills](https://agentskills.io/home) format, where each skill is a folder that contains a `SKILL.md` file
 - **Operating system:** Windows (x64), Linux (x64), or macOS (Intel or Apple Silicon)
 
 ---
 
 ## Step 1 — Check for a Previous Setup
 
-Before you install, remove anything an earlier setup left behind:
+If you previously installed the Agentic Toolkits or the MATLAB MCP Server in any form, remove it first.
 
-- **Links to skills.** If an earlier guide or script linked skills into `~/.agents/skills` or your agent's skills folder, delete the links that point into a toolkit's `skills-catalog` folder. Deleting a link does not change the toolkits.
+#### Remove Old Add-Ons
+
+If you previously used `agenticToolkitInstaller.mltbx` or the MATLAB MCP Core Server, run this code in MATLAB. It runs `setupAgenticToolkit("uninstall")` if the earlier installer is present, then removes the old **MathWorks Agentic Toolkit Setup** and **MATLAB MCP Core Server Toolbox** add-ons, if they are installed.
+
+The installer can also remove these in Step 2, but it can take a long time or stop responding while it does. Removing them first makes Step 2 faster and more reliable.
+
+##### MATLAB
+
+```matlab
+% Remove the earlier installation, if present
+if exist("setupAgenticToolkit", "file")
+    setupAgenticToolkit("uninstall");
+end
+
+% Remove old add-ons, if present
+installed = matlab.addons.installedAddons;
+for name = ["MathWorks Agentic Toolkit Setup", "MATLAB MCP Core Server Toolbox"]
+    ids = unique(installed.Identifier(installed.Name == name));
+    for id = ids'
+        matlab.addons.uninstall(id, "All", true);
+    end
+end
+```
+
+For details, see [Migrating from a Previous Installation (GitHub)](https://github.com/matlab/simulink-agentic-toolkit/blob/main/Migrate-from-Previous-Installation.md).
+
+#### Remove Other Leftovers
+
+- **Old MCP server entries.** Delete any earlier `matlab` or `simulink` MCP server entry from your agent's MCP configuration. You add the new entry in Step 3.
+- **Links to skills and old skill copies.** If an earlier guide or script linked skills into `~/.agents/skills` or your agent's skills folder, delete those links. Also delete any MATLAB or Simulink skills you copied there by hand.
+- **Old toolkit folder.** If the following folder exists, delete it and its contents:
+  - Windows: `%USERPROFILE%\.matlab\agentic-toolkits`
+  - Linux and macOS: `~/.matlab/agentic-toolkits`
 - **`startup.m` lines.** Remove or comment out `addpath(...)` and `satk_initialize` lines from earlier setups.
 - **Folders with a skill's name that are not from MathWorks.** Move them out of your agent's skills folder. Otherwise, the installer stops with an error when it later configures your agent.
 
-> **Existing users:** The installer removes earlier toolkit installations, such as `setupAgenticToolkit` or the earlier agent-driven setup, when you run it interactively and confirm. For details, see [Migrating from a Previous Installation (GitHub)](https://github.com/matlab/simulink-agentic-toolkit/blob/main/Migrate-from-Previous-Installation.md).
+#### Close MATLAB
+
+Close all running MATLAB sessions before you continue to Step 2.
 
 ---
 
 ## Step 2 — Install the Toolkits
 
 Download the installer for your operating system, then run `install --skip-configure`. The `--skip-configure` option installs the MCP server, toolkits, and MATLAB toolboxes without configuring an agent.
+
+Specify your MATLAB installation with `--matlab-root`, which we refer to as `<matlabroot>`. Do not include `/bin` in the path. Replace the example paths below with your own. To set up more than one MATLAB installation, specify `--matlab-root` once for each installation.
 
 #### Windows — PowerShell
 
@@ -50,7 +88,7 @@ Invoke-WebRequest `
   -Uri "https://github.com/matlab/agentic-toolkit-installer/releases/latest/download/agentic-toolkit-installer-windows-x64.exe" `
   -OutFile "agentic-toolkit-installer.exe"
 
-.\agentic-toolkit-installer.exe install --skip-configure
+.\agentic-toolkit-installer.exe install --skip-configure --matlab-root "C:\Program Files\MATLAB\R2026b"
 ```
 
 #### Linux — Bash
@@ -60,7 +98,7 @@ curl -L -o agentic-toolkit-installer \
   https://github.com/matlab/agentic-toolkit-installer/releases/latest/download/agentic-toolkit-installer-linux-x64
 chmod +x agentic-toolkit-installer
 
-./agentic-toolkit-installer install --skip-configure
+./agentic-toolkit-installer install --skip-configure --matlab-root /usr/local/MATLAB/R2026b
 ```
 
 #### macOS — Terminal
@@ -72,27 +110,52 @@ curl -L -o agentic-toolkit-installer \
   https://github.com/matlab/agentic-toolkit-installer/releases/latest/download/agentic-toolkit-installer-macos-arm64
 chmod +x agentic-toolkit-installer
 
-./agentic-toolkit-installer install --skip-configure
+./agentic-toolkit-installer install --skip-configure --matlab-root /Applications/MATLAB_R2026b.app
 ```
 
 > [!IMPORTANT]
 > Run the installer interactively the first time, without `--non-interactive`. The installer removes a previous installation only when it asks you and you confirm.
 
-You can add optional arguments to `install`, such as `--matlab-root=<path>` to select a specific MATLAB installation or `--disable-telemetry` to opt out of data collection. For the full list, see [`install` (GitHub)](https://github.com/matlab/agentic-toolkit-installer#install) in the Agentic Toolkit Installer README.
+You can add other optional arguments to `install`, such as `--disable-telemetry` to opt out of data collection. For the full list, see [`install` (GitHub)](https://github.com/matlab/agentic-toolkit-installer#install) in the Agentic Toolkit Installer README.
 
 After the installer finishes, restart MATLAB. The toolboxes that the installer adds are on the MATLAB path only after a restart.
 
 #### Find the Installed Paths
 
-The installer keeps the toolkits, the MCP server, and its records in one storage folder. To find it, run `status` and read the `Storage:` line:
+The installer keeps the toolkits, the MCP server, and its records in one storage folder, `<storage-folder>`. To confirm where it is, run `status` and read the `Storage:` line.
 
-```
-# Windows
+##### Windows — PowerShell
+
+```powershell
 .\agentic-toolkit-installer.exe status
+```
 
-# Linux/macOS
+##### Linux or macOS — Bash
+
+```bash
 ./agentic-toolkit-installer status
 ```
+
+For example, on Windows, the `status` output starts like this. The `Storage:` line shows `<storage-folder>`:
+
+```text
+agentic-toolkit-installer v0.4.0
+
+Storage: C:\Users\<username>\AppData\Roaming\MathWorks\Agentic Toolkits\v1
+
+Toolkits
+  matlab-agentic-toolkit @ MATK-2026.11.b
+  matlab-mcp-server @ v0.16.2
+  simulink-agentic-toolkit @ SATK-2026.11.d
+
+MCP Servers
+  matlab @ v0.16.2
+
+MATLAB Roots
+  ...
+```
+
+##### Note These Paths
 
 By default, `<storage-folder>` is:
 
@@ -100,11 +163,18 @@ By default, `<storage-folder>` is:
 |---|---|
 | Windows | `%APPDATA%\MathWorks\Agentic Toolkits\v1` |
 | macOS | `~/Library/Application Support/MathWorks/Agentic Toolkits/v1` |
-| Linux | `~/.local/share/MathWorks/Agentic Toolkits/v1` |
+| Linux | `~/.MathWorks/AgenticToolkits/v1` |
 
-These paths contain spaces, so quote them in shell commands. On Windows, double each backslash in JSON (`C:\\Users\\...`), or use forward slashes.
+The paths of the MCP server and the Simulink tools are:
 
-Inside `<storage-folder>`:
+| Path | Windows | Linux or macOS |
+|---|---|---|
+| `<mcp-server-binary>` | `<storage-folder>\bin\matlab-mcp-server.exe` | `<storage-folder>/bin/matlab-mcp-server` |
+| `<simulink-tools-json>` | `<storage-folder>\toolkits\simulink-agentic-toolkit\tools\tools.json` | `<storage-folder>/toolkits/simulink-agentic-toolkit/tools/tools.json` |
+
+Make a note of these paths. You need them in Steps 3 and 4. Use full paths, because shortcuts such as `~` and `%APPDATA%` might not be expanded in your agent's configuration. On Windows, double each backslash in JSON (`C:\\Users\\...`), or use forward slashes.
+
+##### What's Inside `<storage-folder>`
 
 | Path | Contents |
 |---|---|
@@ -123,9 +193,12 @@ The `<toolkit>` folders are `matlab-agentic-toolkit` and `simulink-agentic-toolk
 > [!NOTE]
 > This step is for agents other than Claude Code, OpenAI Codex, and GitHub Copilot. The installer's `configure` command works only for those three agents, so for any other agent, follow the steps below to configure it manually.
 
-Open your agent's MCP settings and add a MATLAB server entry. In the examples below, replace `<mcp-server-binary>` and `<simulink-tools-json>` with the paths from [Step 2](#find-the-installed-paths). If a configuration file already exists, merge the MATLAB entry into it and preserve other server entries.
+Open your agent's MCP settings and add a MATLAB server entry. In the examples below, replace `<mcp-server-binary>` and `<simulink-tools-json>` with the paths from [Step 2: Note These Paths](#note-these-paths), and `<matlabroot>` with your MATLAB installation. If a configuration file already exists, merge the MATLAB entry into it and preserve other server entries.
 
-For Simulink, add `--extension-file=<simulink-tools-json>`, which adds the Simulink tools.
+Add these arguments:
+
+- `--matlab-root=<matlabroot>`, the MATLAB installation you specified in [Step 2](#step-2--install-the-toolkits). The server uses it to start MATLAB when no session is shared.
+- For Simulink, `--extension-file=<simulink-tools-json>`, which adds the Simulink tools.
 
 The server uses the default `auto` session mode: the agent works in a MATLAB session you have shared, or opens a new one when needed. For details, see [For Each MATLAB Agentic Session](#for-each-matlab-agentic-session).
 
@@ -139,7 +212,8 @@ This example is based on the [Cursor MCP configuration documentation](https://cu
     "matlab": {
       "command": "<mcp-server-binary>",
       "args": [
-        "--extension-file=<simulink-tools-json>"
+        "--extension-file=<simulink-tools-json>",
+        "--matlab-root=<matlabroot>"
       ]
     }
   }
@@ -160,7 +234,8 @@ Add the server to `~/.config/devin/mcp_config.json` (`%APPDATA%\devin\mcp_config
     "matlab": {
       "command": "<mcp-server-binary>",
       "args": [
-        "--extension-file=<simulink-tools-json>"
+        "--extension-file=<simulink-tools-json>",
+        "--matlab-root=<matlabroot>"
       ]
     }
   }
@@ -169,22 +244,27 @@ Add the server to `~/.config/devin/mcp_config.json` (`%APPDATA%\devin\mcp_config
 
 #### Any Other Agent
 
-Each AI coding agent documents its own way to set up MCP servers. Refer to your agent's documentation for its MCP configuration format, then add the MATLAB MCP Server binary (`<mcp-server-binary>`) as the command and `--extension-file=<simulink-tools-json>` as the argument.
+Each AI coding agent documents its own way to set up MCP servers. Refer to your agent's documentation for its MCP configuration format, then add the MATLAB MCP Server binary (`<mcp-server-binary>`) as the command and the arguments above.
 
 Use the name `matlab`. When the installer later configures your agent, it replaces the existing `matlab` entry.
 
 ### Additional Arguments
 
-You can add optional arguments to the `args` list, such as the MATLAB installation to use. For the full list, see [Arguments (GitHub)](https://github.com/matlab/matlab-mcp-server#arguments) in the MATLAB MCP Server README.
+You can add other optional arguments to the `args` list. For the full list, see [Arguments (GitHub)](https://github.com/matlab/matlab-mcp-server#arguments) in the MATLAB MCP Server README.
 
-For example, if MATLAB R2026b is installed in `C:\apps\MATLAB\R2026b`, add `--matlab-root`:
+For example, on Windows with MATLAB R2026b installed in `C:\Program Files\MATLAB\R2026b`, and with data collection turned off:
 
 ```json
 "args": [
   "--extension-file=<simulink-tools-json>",
-  "--matlab-root=C:\\apps\\MATLAB\\R2026b"
+  "--matlab-root=C:\\Program Files\\MATLAB\\R2026b",
+  "--disable-telemetry"
 ]
 ```
+
+### Tool Timeout
+
+Many MATLAB operations, such as simulations and test suites, take longer than the default tool timeout of some agents. If your agent has a tool timeout setting for MCP servers, increase it, for example to 600 seconds.
 
 Save the configuration. Do not restart your agent yet.
 
@@ -215,6 +295,8 @@ Review the available skill groups here:
 - [MATLAB Agentic Toolkit skills catalog (GitHub)](https://github.com/matlab/matlab-agentic-toolkit/tree/main/skills-catalog)
 - [Simulink Agentic Toolkit skills catalog (GitHub)](https://github.com/matlab/simulink-agentic-toolkit/tree/main/skills-catalog)
 
+Some skill groups require additional MathWorks products. To check, see the `requires-products` field of each group in `<storage-folder>/toolkits/<toolkit>/manifest.yaml`.
+
 For best results, install only the skill groups relevant to your work. Registering many groups at once can make skill selection less reliable.
 
 #### Find Your Agent's Skills Folder
@@ -231,7 +313,7 @@ Use the skills folder from your agent's documentation:
 
 Your agent copies the skills for you. The prompt below follows the same rules as the installer, so that the installer can take over these copies later. For the full list of rules, see [Rules for Staying Compatible](#rules-for-staying-compatible).
 
-In the prompt below, replace `<storage-folder>` with the location from [Step 2](#find-the-installed-paths), `<skills-folder>` with your agent's skills folder, and `<other groups>` with the extra groups from your note, each as `<toolkit>/<group>`, for example `matlab-agentic-toolkit/signal-processing`. MATLAB-only users can remove `model-based-design-core`. Then, in your agent, run:
+In the prompt below, replace `<storage-folder>` with the location from [Step 2: Note These Paths](#note-these-paths), `<skills-folder>` with your agent's skills folder, and `<other groups>` with the extra groups from your note, each as `<toolkit>/<group>`, for example `matlab-agentic-toolkit/signal-processing`. MATLAB-only users can remove `model-based-design-core`. Then, in your agent, run:
 
 ##### PROMPT
 
@@ -274,7 +356,7 @@ If the project uses Git, add the project's skills folder to `.gitignore`. The co
 
 ## Step 5 — Verify
 
-If you use Simulink, run this in MATLAB first:
+Restart MATLAB and your agent. If you use Simulink, run this in MATLAB first:
 
 #### MATLAB
 
@@ -288,8 +370,8 @@ Then restart your agent and ask it to list the MATLAB MCP tools.
 
 Expected result:
 
-- The agent lists 14 MATLAB MCP tools: 5 base MATLAB tools and 9 Simulink tools. MATLAB-only setups list the 5 base tools. Tool counts may change in future releases.
-- The agent's skills list includes the MATLAB skills you copied in Step 4.
+- The agent lists the `matlab` MCP server with 14 tools: 5 base MATLAB tools and 9 Simulink tools, such as `model_read`. MATLAB-only setups list the 5 base tools. Tool counts may change in future releases.
+- The agent's skills list includes the MATLAB and Simulink skills you copied in Step 4.
 
 Then run the two tests below in order. The MATLAB test checks the base connection first, so if the Simulink test fails, you know the issue is specific to the Simulink setup.
 
@@ -405,22 +487,29 @@ If the installer uses a different skills folder than the one you used, it does n
    ./agentic-toolkit-installer uninstall
    ```
 
+4. Check the MATLAB add-ons. The `uninstall` command removes MATLAB toolboxes only from the MATLAB installations it detects. If the output shows that some were left in place, uninstall the **Simulink Agentic Toolkit** and **MATLAB MCP Server Toolbox** add-ons with the Add-On Manager in MATLAB.
+
 ---
 
 ## Troubleshooting
 
 | Symptom | Likely Cause | Recommended Action |
 |---|---|---|
-| The MCP server reports errors, fails to start, or disconnects | A startup argument is invalid, or a path is wrong | Read the MATLAB MCP Server log; the error message gives its location. Your agent's MCP log may also show startup errors |
-| `shareMATLABSession` is not found | MATLAB was already running when the installer added the toolbox | Restart MATLAB. If it is still missing, rerun `install --skip-configure` |
-| A tool call fails with `no valid MATLAB environments found` | No shared session exists, and the server cannot find MATLAB to start one. This is common on macOS | Add `--matlab-root`, as described in [macOS: `no valid MATLAB environments found`](#macos-no-valid-matlab-environments-found). Then restart the agent |
+| The MCP server reports errors, fails to start, or disconnects | A startup argument is invalid, a path is wrong, or a path uses `~` or an environment variable | Read the MATLAB MCP Server log; the error message gives its location. Your agent's MCP log may also show startup errors |
+| Installer output shows `Unable to find MATLAB` | The installer did not find MATLAB at the `--matlab-root` path, so it did not install the MATLAB toolboxes | Run `install --skip-configure` again with the correct `--matlab-root`, and check that the output includes `Installing toolkits for R20xx` |
+| `shareMATLABSession`, `satk_doctor`, or MCP tools fail with "Undefined function" | MATLAB was running during installation, or the installer did not find MATLAB | Restart MATLAB. If the problem continues, run `install --skip-configure` again with `--matlab-root` |
+| A tool call fails with `no valid MATLAB environments found` | No MATLAB session is shared, and the MCP server arguments do not include `--matlab-root`. This is common on macOS | Add `--matlab-root=<matlabroot>` to the MCP server arguments, as in [Step 3](#step-3--configure-your-agent), then restart your agent. The server keeps its first MATLAB search result until it restarts |
 | The agent does not see the MATLAB tools | The agent was not restarted, or the MCP server is turned off | Restart your agent. In Cursor, check that the `matlab` MCP server is enabled in Cursor Settings. For other agents, check the agent's list of MCP servers |
 | The agent opens a new MATLAB session instead of using yours | Your session was not shared before the agent connected | Run `shareMATLABSession()` in your MATLAB session, then restart the agent |
-| Only the 5 base tools appear; Simulink tools are missing | The `--extension-file` path is wrong, or the agent was not restarted | Check the `tools.json` path against [Find the Installed Paths](#find-the-installed-paths), then restart the agent |
+| Only the 5 base tools appear; Simulink tools are missing | The `--extension-file` path is wrong, or the agent was not restarted | Check the `tools.json` path against [Note These Paths](#note-these-paths), then restart the agent |
 | The agent skips a skill because a folder with its name already exists | A folder with a skill's name exists without the `.mathworks-managed` file | Move that folder out of the skills folder, then run the prompt again |
 | `configure` stops with "already exists and is not managed by MathWorks" | Same cause, when the installer configures your agent | Move that folder out of the skills folder, then run `configure` again |
 | `satk_doctor` warns about legacy `setupAgenticToolkit` files | Files from an earlier installation remain | See [Migrating from a Previous Installation (GitHub)](https://github.com/matlab/simulink-agentic-toolkit/blob/main/Migrate-from-Previous-Installation.md) |
 | `satk_initialize` prints a deprecation warning | A leftover call from an earlier setup | Remove `satk_initialize` from `startup.m` and your scripts |
+| macOS blocks the MATLAB MCP Server binary | Gatekeeper quarantine | Run `xattr -d com.apple.quarantine "<storage-folder>/bin/matlab-mcp-server"` |
+| Tool calls time out | The agent's default tool timeout is too short for MATLAB | Increase the MCP tool timeout in your agent's settings, as in [Tool Timeout](#tool-timeout) |
+| The agent lists the `matlab` server twice | The server is registered at more than one scope, or an entry from a previous installation remains | Keep one `matlab` entry |
+| The agent lists the skills twice | The skills are in more than one folder that the agent reads, for example because the agent also reads another agent's skills folder | Remove the duplicate copies, or turn off reading other agents' skills folders in your agent's settings |
 | Skills are registered but do not trigger reliably | Too many or overlapping skill groups are registered | Reduce the registered groups, or invoke the skill by name |
 
 ---
@@ -428,20 +517,6 @@ If the installer uses a different skills folder than the one you used, it does n
 ## Known Issues and Limitations
 
 - When Cursor and Claude Code or Codex are both installed, skills might appear twice in Cursor, because Cursor also reads `~/.claude/skills` and `~/.codex/skills`. To avoid this, turn off **Cursor Settings > Chat > Third-Party Imports > Include Third-Party Plugins, Skills, and Other Configs**. For details, see [Cursor skill directories](https://cursor.com/docs/skills#skill-directories).
-- On macOS, the server might not find MATLAB in `auto` mode. For details, see the next section.
-
-### macOS: `no valid MATLAB environments found`
-
-In `auto` mode, the server starts MATLAB by finding `matlab` on the system `PATH`. On macOS, MATLAB is an app bundle, so it is usually not on the `PATH`. To fix it, add `--matlab-root` to `args` with the path of the `.app` bundle:
-
-```json
-"args": [
-  "--extension-file=<simulink-tools-json>",
-  "--matlab-root=/Applications/MATLAB_R2026b.app"
-]
-```
-
-Then restart your agent. The server keeps its first MATLAB search result until it restarts.
 
 ---
 
