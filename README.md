@@ -165,26 +165,16 @@ By default, `<storage-folder>` is:
 | macOS | `~/Library/Application Support/MathWorks/Agentic Toolkits/v1` |
 | Linux | `~/.MathWorks/AgenticToolkits/v1` |
 
-The paths of the MCP server and the Simulink tools are:
+The paths of the MCP server, the Simulink tools, and the skills are:
 
 | Path | Windows | Linux or macOS |
 |---|---|---|
 | `<mcp-server-binary>` | `<storage-folder>\bin\matlab-mcp-server.exe` | `<storage-folder>/bin/matlab-mcp-server` |
 | `<simulink-tools-json>` | `<storage-folder>\toolkits\simulink-agentic-toolkit\tools\tools.json` | `<storage-folder>/toolkits/simulink-agentic-toolkit/tools/tools.json` |
+| MATLAB skills | `<storage-folder>\toolkits\matlab-agentic-toolkit\skills-catalog\<group>\<skill>\` | `<storage-folder>/toolkits/matlab-agentic-toolkit/skills-catalog/<group>/<skill>/` |
+| Simulink skills | `<storage-folder>\toolkits\simulink-agentic-toolkit\skills-catalog\<group>\<skill>\` | `<storage-folder>/toolkits/simulink-agentic-toolkit/skills-catalog/<group>/<skill>/` |
 
 Make a note of these paths. You need them in Steps 3 and 4. Use full paths, because shortcuts such as `~` and `%APPDATA%` might not be expanded in your agent's configuration. On Windows, double each backslash in JSON (`C:\\Users\\...`), or use forward slashes.
-
-##### What's Inside `<storage-folder>`
-
-| Path | Contents |
-|---|---|
-| `bin/matlab-mcp-server` (`bin\matlab-mcp-server.exe` on Windows) | The MATLAB MCP Server (`<mcp-server-binary>`) |
-| `toolkits/simulink-agentic-toolkit/tools/tools.json` | The Simulink tools that the MCP server loads (`<simulink-tools-json>`) |
-| `toolkits/<toolkit>/skills-catalog/<group>/<skill>/` | The skills. Each skill folder contains a `SKILL.md` file |
-| `toolkits/<toolkit>/manifest.yaml` | The toolkit's skill groups. Groups marked `required: true` are always set up |
-| `state.yaml` | What the installer installed and configured. The installer writes this file; do not edit it |
-
-The `<toolkit>` folders are `matlab-agentic-toolkit` and `simulink-agentic-toolkit`.
 
 ---
 
@@ -295,7 +285,7 @@ Review the available skill groups here:
 - [MATLAB Agentic Toolkit skills catalog (GitHub)](https://github.com/matlab/matlab-agentic-toolkit/tree/main/skills-catalog)
 - [Simulink Agentic Toolkit skills catalog (GitHub)](https://github.com/matlab/simulink-agentic-toolkit/tree/main/skills-catalog)
 
-Some skill groups require additional MathWorks products. To check, see the `requires-products` field of each group in `<storage-folder>/toolkits/<toolkit>/manifest.yaml`.
+Some skill groups require additional MathWorks products. To check, see the `requires-products` field of each group in the toolkit's `manifest.yaml` file, in `<storage-folder>/toolkits/matlab-agentic-toolkit` or `<storage-folder>/toolkits/simulink-agentic-toolkit`.
 
 For best results, install only the skill groups relevant to your work. Registering many groups at once can make skill selection less reliable.
 
@@ -311,9 +301,7 @@ Use the skills folder from your agent's documentation:
 
 #### Copy the Skills
 
-Your agent copies the skills for you. The prompt below follows the same rules as the installer, so that the installer can take over these copies later. For the full list of rules, see [Rules for Staying Compatible](#rules-for-staying-compatible).
-
-In the prompt below, replace `<storage-folder>` with the location from [Step 2: Note These Paths](#note-these-paths), `<skills-folder>` with your agent's skills folder, and `<other groups>` with the extra groups from your note, each as `<toolkit>/<group>`, for example `matlab-agentic-toolkit/signal-processing`. MATLAB-only users can remove `model-based-design-core`. Then, in your agent, run:
+Have your agent copy the skills for you. In the prompt below, replace `<storage-folder>` with the location from [Step 2: Note These Paths](#note-these-paths), `<skills-folder>` with your agent's skills folder, and `<other groups>` with the extra groups from your note, such as `matlab-agentic-toolkit/signal-processing`. Then run the prompt in your agent:
 
 ##### PROMPT
 
