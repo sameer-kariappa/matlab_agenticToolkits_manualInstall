@@ -1,6 +1,11 @@
 # Manual Installation for Other Coding Agents
 
-**README version 1.0** · Tested with Agentic Toolkit Installer v0.4.0, MATLAB MCP Server v0.16.2, MATK-2026.12.a, and SATK-2026.12.a.
+**README version 1.0** · Tested with:
+
+- Agentic Toolkit Installer v0.4.0
+- MATLAB MCP Server v0.16.2
+- MATLAB Agentic Toolkit MATK-2026.12.a
+- Simulink Agentic Toolkit SATK-2026.12.a
 
 ## Who This Guide Is For
 
