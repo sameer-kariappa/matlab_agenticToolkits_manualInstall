@@ -161,15 +161,15 @@ By default, `<storage-folder>` is:
 | macOS | `~/Library/Application Support/MathWorks/Agentic Toolkits/v1` |
 | Linux | `~/.MathWorks/AgenticToolkits/v1` |
 
-The paths of the MCP server, the MATLAB and Simulink tools, and the skills are:
+The paths of the MCP server, the MATLAB and Simulink tools, and the skills catalogs are:
 
 | Path | Windows | Linux or macOS |
 |---|---|---|
 | `<mcp-server-binary>` | `<storage-folder>\bin\matlab-mcp-server.exe` | `<storage-folder>/bin/matlab-mcp-server` |
 | `<matlab-tools-json>` | `<storage-folder>\toolkits\matlab-agentic-toolkit\tools-catalog\matlab-core\tools.json` | `<storage-folder>/toolkits/matlab-agentic-toolkit/tools-catalog/matlab-core/tools.json` |
 | `<simulink-tools-json>` | `<storage-folder>\toolkits\simulink-agentic-toolkit\tools\tools.json` | `<storage-folder>/toolkits/simulink-agentic-toolkit/tools/tools.json` |
-| MATLAB skills | `<storage-folder>\toolkits\matlab-agentic-toolkit\skills-catalog\<group>\<skill>\` | `<storage-folder>/toolkits/matlab-agentic-toolkit/skills-catalog/<group>/<skill>/` |
-| Simulink skills | `<storage-folder>\toolkits\simulink-agentic-toolkit\skills-catalog\<group>\<skill>\` | `<storage-folder>/toolkits/simulink-agentic-toolkit/skills-catalog/<group>/<skill>/` |
+| MATLAB skills catalog | `<storage-folder>\toolkits\matlab-agentic-toolkit\skills-catalog` | `<storage-folder>/toolkits/matlab-agentic-toolkit/skills-catalog` |
+| Simulink skills catalog | `<storage-folder>\toolkits\simulink-agentic-toolkit\skills-catalog` | `<storage-folder>/toolkits/simulink-agentic-toolkit/skills-catalog` |
 
 Make a note of these paths. You need them in Steps 3 and 4. Use full paths, because shortcuts such as `~` and `%APPDATA%` might not be expanded in your agent's configuration. On Windows, double each backslash in JSON (`C:\\Users\\...`), or use forward slashes.
 
