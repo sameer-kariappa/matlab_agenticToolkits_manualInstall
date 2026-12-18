@@ -318,14 +318,14 @@ Inputs:
   simulink-agentic-toolkit/model-based-design-core, <other groups>
 
 Rules:
-1. Each skill is a folder that contains SKILL.md, at
+1. Start by deleting every folder in <skills-folder> that contains
+   .mathworks-managed.
+2. Each skill is a folder that contains SKILL.md, at
    <storage-folder>/toolkits/<toolkit>/skills-catalog/<group>/<skill>/.
-2. Copy each skill folder to <skills-folder>/<skill>/. Do not keep the toolkit
+3. Copy each skill folder to <skills-folder>/<skill>/. Do not keep the toolkit
    or group folders. Copy the files; do not create symlinks, junctions, or
    shortcuts.
-3. In each copy, create an empty file named .mathworks-managed (0 bytes).
-4. Before copying, delete every folder in <skills-folder> that contains
-   .mathworks-managed.
+4. In each copy, create an empty file named .mathworks-managed (0 bytes).
 5. Never delete or replace a folder that does not contain .mathworks-managed.
    If one has the same name as a skill, skip that skill and tell me.
 6. Do not change anything outside <skills-folder>.
